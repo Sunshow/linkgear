@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -17,12 +18,12 @@ import (
 
 // Envelope is the JSON payload POSTed to member webhooks.
 type Envelope struct {
-	LinkerID string          `json:"linker_id"`
-	From     EnvelopeFrom    `json:"from"`
-	Message  json.RawMessage `json:"message"`
-	Text     string          `json:"text,omitempty"`
-	TS       time.Time       `json:"ts"`
-	MessageID string         `json:"message_id"`
+	LinkerID  string          `json:"linker_id"`
+	From      EnvelopeFrom    `json:"from"`
+	Message   json.RawMessage `json:"message"`
+	Text      string          `json:"text,omitempty"`
+	TS        time.Time       `json:"ts"`
+	MessageID string          `json:"message_id"`
 }
 
 type EnvelopeFrom struct {
@@ -142,6 +143,9 @@ func (o *Outbox) deliverOne(ctx context.Context, d models.Delivery) {
 	req.Header.Set("User-Agent", "linkgear/1.0")
 	req.Header.Set("X-Linkgear-Linker-Id", msg.LinkerID)
 	req.Header.Set("X-Linkgear-Message-Id", msg.ID)
+	if u, err := url.Parse(to.WebhookURL); err == nil && u.Query().Get("kettu_key") == "" {
+		req.Header.Set("X-Kettu-Key", "linkgear-"+msg.LinkerID)
+	}
 	if to.WebhookAuthHeader != "" {
 		// Expect full header value e.g. "Bearer xxx" or "Key xxx"
 		req.Header.Set("Authorization", to.WebhookAuthHeader)

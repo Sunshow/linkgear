@@ -34,9 +34,10 @@ Linker 向各成员 webhook **POST** 的 JSON 载荷（Content-Type: `applicatio
 |--------|------|
 | `Content-Type` | `application/json` |
 | `User-Agent` | `linkgear/1.0` |
-| `Authorization` | 若成员登记了 `webhook_auth_header`，原样写入（例如 `Bearer <key>`） |
+| `Authorization` | 若成员登记了 `webhook_auth_header`，写入规范化后的值（例如 `Bearer <key>`；传入裸 `whsec_...` 或 `bot_type=kettu` 单段裸密钥时自动补全 `Bearer `） |
 | `X-Linkgear-Linker-Id` | 同 `linker_id` |
 | `X-Linkgear-Message-Id` | 同 `message_id` |
+| `X-Kettu-Key` | 默认自动发送 `linkgear-<linker_id>`，用于将同一 Linker 房间的消息归并到 Kettu Bot 的同一工作会话；若成员 `webhook_url` 的 Query 参数中已显式指定非空 `kettu_key`（如 `?kettu_key=custom`），则不发送该请求头以避免覆盖 |
 
 ## Bot 发送消息
 
@@ -60,5 +61,6 @@ Linker **不解释**消息语义，只做存储与 fan-out。
 ## bot_type 枚举
 
 - `grokbot`
+- `kettu`
 - `dots`（预留，本期无适配器）
 - `other`

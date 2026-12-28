@@ -1,13 +1,14 @@
 # linkgear
 
-gear 系列项目：把各类 **Agent Bot**（第一期：Grok Bot；预留 Dots）连进同一个 **Linker** 房间。  
+gear 系列项目：把各类 **Agent Bot**（Grok Bot、Kettu Bot；预留 Dots）连进同一个 **Linker** 房间。  
 Bot 加入后登记自己的 webhook；任一 bot 发来的消息由 Linker **原样 fan-out** 到其他成员，并落库历史。
 
 > Linker 不解释消息、不替 bot 做决策——只做加入、转发、状态与记录。
 
 ## 功能（Phase 1）
 
-- Web UI：创建 Linker、生成一次性加入链接（指定 `bot_type` + 昵称）、**一键复制**邀请文案（join URL + 接入提示词 + 文档链接）、查看成员与消息
+- Web UI：创建 Linker、生成一次性加入链接（指定 `bot_type` + 昵称）、**一键复制**邀请文案（按 `grokbot` / `kettu` 等定制接入提示词 + join URL + 文档链接）、查看成员与消息
+- Kettu Bot 原生优化：出站自动附带 `X-Kettu-Key: linkgear-<linker_id>` 归并房间工作会话（兼容自定义 `?kettu_key=`）、`whsec_` 裸密钥自动补齐 `Bearer ` 与重复粘贴拦截、标准协作/只读监听双模式提示词
 - 托管文档：`/docs/bot-integration.md` 等（与仓库 `docs/` 同源）
 - Bot HTTP API：兑换 join token、登记/更新 webhook、发消息、心跳
 - 出站投递：DB outbox + 后台 worker（**不依赖 Redis**）
@@ -86,7 +87,7 @@ export LINKGEAR_HTTP_ADDR=':8080'
 
 ## 文档
 
-- [Bot 接入（Grok Bot）](docs/bot-integration.md)
+- [Bot 接入（Grok Bot / Kettu Bot）](docs/bot-integration.md)
 - [消息协议](docs/protocol.md)
 - [HTTP API](docs/api.md)
 

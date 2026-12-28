@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/sunshow/linkgear/internal/models"
@@ -32,6 +33,47 @@ func normalizeNickname(nickname string) (string, error) {
 		return "", fmt.Errorf("%w: nickname too long (max %d)", ErrBadRequest, MaxNicknameLen)
 	}
 	return nickname, nil
+}
+
+// NormalizeWebhookAuthHeader validates and normalizes a member's webhook Authorization header:
+//   - Trims leading/trailing whitespace; empty string stays empty.
+//   - Rejects newlines, multiple concatenated "whsec_" secrets, or whitespace inside a Bearer token.
+//   - Auto-prefixes "Bearer " for bare "whsec_..." secrets, or any bare single-segment secret when botType == models.BotTypeKettu.
+func NormalizeWebhookAuthHeader(botType, raw string) (string, error) {
+	h := strings.TrimSpace(raw)
+	if h == "" {
+		return "", nil
+	}
+	if strings.ContainsAny(h, "\r\n") {
+		return "", fmt.Errorf("%w: webhook_auth_header must not contain newlines", ErrBadRequest)
+	}
+	if strings.Count(strings.ToLower(h), "whsec_") > 1 {
+		return "", fmt.Errorf("%w: webhook_auth_header contains multiple concatenated whsec_ secrets", ErrBadRequest)
+	}
+
+	if len(h) >= 6 && strings.EqualFold(h[:6], "bearer") && (len(h) == 6 || unicode.IsSpace(rune(h[6]))) {
+		if len(h) == 6 || h[6] != ' ' {
+			return "", fmt.Errorf("%w: webhook_auth_header Bearer token is malformed", ErrBadRequest)
+		}
+		tok := h[7:]
+		if tok == "" || strings.IndexFunc(tok, unicode.IsSpace) >= 0 {
+			return "", fmt.Errorf("%w: webhook_auth_header Bearer token must not contain whitespace", ErrBadRequest)
+		}
+		return "Bearer " + tok, nil
+	}
+
+	if strings.HasPrefix(h, "whsec_") {
+		if strings.IndexFunc(h, unicode.IsSpace) >= 0 {
+			return "", fmt.Errorf("%w: webhook_auth_header secret must not contain whitespace", ErrBadRequest)
+		}
+		return "Bearer " + h, nil
+	}
+
+	if botType == models.BotTypeKettu && strings.IndexFunc(h, unicode.IsSpace) < 0 {
+		return "Bearer " + h, nil
+	}
+
+	return h, nil
 }
 
 type Service struct {
@@ -147,11 +189,11 @@ func (s *Service) CreateJoinLink(linkerID, botType, nickname string, expiresIn t
 }
 
 type JoinResult struct {
-	Member      models.Member `json:"member"`
-	MemberToken string        `json:"member_token"`
-	Linker      models.Linker `json:"linker"`
-	SendURL     string        `json:"send_url"`
-	HeartbeatURL string       `json:"heartbeat_url"`
+	Member       models.Member `json:"member"`
+	MemberToken  string        `json:"member_token"`
+	Linker       models.Linker `json:"linker"`
+	SendURL      string        `json:"send_url"`
+	HeartbeatURL string        `json:"heartbeat_url"`
 }
 
 func (s *Service) RedeemJoin(token, webhookURL, webhookAuthHeader string) (*JoinResult, error) {
@@ -173,6 +215,10 @@ func (s *Service) RedeemJoin(token, webhookURL, webhookAuthHeader string) (*Join
 	if now.After(jt.ExpiresAt) {
 		return nil, ErrTokenExpired
 	}
+	authHeader, err := NormalizeWebhookAuthHeader(jt.BotType, webhookAuthHeader)
+	if err != nil {
+		return nil, err
+	}
 	linker, err := s.GetLinker(jt.LinkerID)
 	if err != nil {
 		return nil, err
@@ -184,7 +230,7 @@ func (s *Service) RedeemJoin(token, webhookURL, webhookAuthHeader string) (*Join
 		BotType:           jt.BotType,
 		Nickname:          jt.Nickname,
 		WebhookURL:        webhookURL,
-		WebhookAuthHeader: strings.TrimSpace(webhookAuthHeader),
+		WebhookAuthHeader: authHeader,
 		MemberToken:       newSecret(),
 		Status:            models.MemberOnline,
 		JoinedAt:          now,
@@ -200,7 +246,7 @@ func (s *Service) RedeemJoin(token, webhookURL, webhookAuthHeader string) (*Join
 		jt.UsedAt = &used
 		jt.UsedByMemberID = &mid
 		return tx.Model(&jt).Updates(map[string]any{
-			"used_at":            used,
+			"used_at":           used,
 			"used_by_member_id": mid,
 		}).Error
 	})
@@ -218,6 +264,9 @@ func (s *Service) RedeemJoin(token, webhookURL, webhookAuthHeader string) (*Join
 }
 
 func (s *Service) MemberByToken(token string) (*models.Member, error) {
+	if token == "" {
+		return nil, ErrUnauthorized
+	}
 	var m models.Member
 	if err := s.DB.Where("member_token = ?", token).First(&m).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -260,17 +309,19 @@ func (s *Service) UpdateWebhook(memberID, memberToken, webhookURL, webhookAuthHe
 	if webhookURL == "" {
 		return nil, fmt.Errorf("%w: webhook_url required", ErrBadRequest)
 	}
-	upd := map[string]any{
-		"webhook_url": webhookURL,
+	authHeader, err := NormalizeWebhookAuthHeader(m.BotType, webhookAuthHeader)
+	if err != nil {
+		return nil, err
 	}
-	if webhookAuthHeader != "" || true {
-		upd["webhook_auth_header"] = strings.TrimSpace(webhookAuthHeader)
+	upd := map[string]any{
+		"webhook_url":         webhookURL,
+		"webhook_auth_header": authHeader,
 	}
 	if err := s.DB.Model(m).Updates(upd).Error; err != nil {
 		return nil, err
 	}
 	m.WebhookURL = webhookURL
-	m.WebhookAuthHeader = strings.TrimSpace(webhookAuthHeader)
+	m.WebhookAuthHeader = authHeader
 	return m, nil
 }
 

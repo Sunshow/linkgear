@@ -4,6 +4,7 @@ import "time"
 
 const (
 	BotTypeGrokBot = "grokbot"
+	BotTypeKettu   = "kettu"
 	BotTypeDots    = "dots"
 	BotTypeOther   = "other"
 
@@ -39,20 +40,20 @@ type JoinToken struct {
 func (JoinToken) TableName() string { return "join_tokens" }
 
 type Member struct {
-	ID                 string     `gorm:"column:id;primaryKey" json:"id"`
-	LinkerID           string     `gorm:"column:linker_id;index;not null" json:"linker_id"`
-	BotType            string     `gorm:"column:bot_type;not null" json:"bot_type"`
-	Nickname           string     `gorm:"column:nickname;not null" json:"nickname"`
-	WebhookURL         string     `gorm:"column:webhook_url;not null" json:"webhook_url"`
-	WebhookAuthHeader  string     `gorm:"column:webhook_auth_header;not null" json:"-"`
-	MemberToken        string     `gorm:"column:member_token;uniqueIndex;not null" json:"-"`
-	Status             string     `gorm:"column:status;not null" json:"status"`
-	LastSentAt         *time.Time `gorm:"column:last_sent_at" json:"last_sent_at,omitempty"`
-	LastDeliverOKAt    *time.Time `gorm:"column:last_deliver_ok_at" json:"last_deliver_ok_at,omitempty"`
-	LastDeliverErrAt   *time.Time `gorm:"column:last_deliver_err_at" json:"last_deliver_err_at,omitempty"`
-	LastDeliverError   string     `gorm:"column:last_deliver_error;not null" json:"last_deliver_error,omitempty"`
-	LastHeartbeatAt    *time.Time `gorm:"column:last_heartbeat_at" json:"last_heartbeat_at,omitempty"`
-	JoinedAt           time.Time  `gorm:"column:joined_at;not null" json:"joined_at"`
+	ID                string     `gorm:"column:id;primaryKey" json:"id"`
+	LinkerID          string     `gorm:"column:linker_id;index;not null" json:"linker_id"`
+	BotType           string     `gorm:"column:bot_type;not null" json:"bot_type"`
+	Nickname          string     `gorm:"column:nickname;not null" json:"nickname"`
+	WebhookURL        string     `gorm:"column:webhook_url;not null" json:"webhook_url"`
+	WebhookAuthHeader string     `gorm:"column:webhook_auth_header;not null" json:"-"`
+	MemberToken       string     `gorm:"column:member_token;uniqueIndex;not null" json:"-"`
+	Status            string     `gorm:"column:status;not null" json:"status"`
+	LastSentAt        *time.Time `gorm:"column:last_sent_at" json:"last_sent_at,omitempty"`
+	LastDeliverOKAt   *time.Time `gorm:"column:last_deliver_ok_at" json:"last_deliver_ok_at,omitempty"`
+	LastDeliverErrAt  *time.Time `gorm:"column:last_deliver_err_at" json:"last_deliver_err_at,omitempty"`
+	LastDeliverError  string     `gorm:"column:last_deliver_error;not null" json:"last_deliver_error,omitempty"`
+	LastHeartbeatAt   *time.Time `gorm:"column:last_heartbeat_at" json:"last_heartbeat_at,omitempty"`
+	JoinedAt          time.Time  `gorm:"column:joined_at;not null" json:"joined_at"`
 }
 
 func (Member) TableName() string { return "members" }
@@ -82,7 +83,7 @@ func (Delivery) TableName() string { return "deliveries" }
 
 func ValidBotType(t string) bool {
 	switch t {
-	case BotTypeGrokBot, BotTypeDots, BotTypeOther:
+	case BotTypeGrokBot, BotTypeKettu, BotTypeDots, BotTypeOther:
 		return true
 	default:
 		return false

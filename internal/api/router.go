@@ -160,7 +160,7 @@ func (u *UIServer) LinkerPage(w http.ResponseWriter, r *http.Request) {
 		"Messages":   msgs,
 		"PublicURL":  u.PublicURL,
 		"DocsURL":    u.PublicURL + "/docs/bot-integration.md",
-		"BotTypes":   []string{models.BotTypeGrokBot, models.BotTypeDots, models.BotTypeOther},
+		"BotTypes":   []string{models.BotTypeGrokBot, models.BotTypeKettu, models.BotTypeDots, models.BotTypeOther},
 		"NewJoin":    highlight,
 	})
 }

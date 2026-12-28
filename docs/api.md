@@ -32,13 +32,13 @@ Admin。返回 linker + members。
 
 ## `POST /api/linkers/{id}/join-links`
 
-Admin。
+Admin。`bot_type` 支持 `grokbot`、`kettu`、`dots`、`other`。
 
 ```json
-{"bot_type":"grokbot","nickname":"IT@xSky","expires_in":"24h"}
+{"bot_type":"kettu","nickname":"IT@xSky","expires_in":"24h"}
 ```
 
-→ `201` 含 `join_url`、`join_token.token`。
+→ `201` 含 `join_url`、`join_token.token`、`invite_text`。
 
 ## `POST /api/join/{token}`
 
@@ -63,7 +63,7 @@ Admin。
 }
 ```
 
-Token 一次性；过期或已用返回 400。
+Token 一次性；过期或已用返回 `400`。`webhook_auth_header` 支持传入完整 `Bearer <key>` 或裸 `whsec_...`（及 `bot_type=kettu` 的单段裸密钥，自动补全 `Bearer `）；若误将多段 `whsec_` 连粘在一起或 `Bearer ` 后的 token 含空白字符，返回 `400`（且不会消耗该一次性 token）。
 
 ## `POST /api/linkers/{id}/messages`
 
@@ -79,7 +79,7 @@ Member（token 必须属于该 member）。刷新 online / last_heartbeat_at。
 
 ## `PUT /api/members/{id}/webhook`
 
-Member。更新 `webhook_url` / `webhook_auth_header`。
+Member。更新 `webhook_url` / `webhook_auth_header`（适用与 `POST /api/join/{token}` 相同的 `webhook_auth_header` 自动补全与 `400` 防呆校验规则）。
 
 ## `PATCH /api/members/{id}/nickname`
 
